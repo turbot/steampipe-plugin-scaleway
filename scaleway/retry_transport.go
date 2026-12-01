@@ -45,7 +45,12 @@ func (t *rateLimitRetryTransport) RoundTrip(req *http.Request) (*http.Response, 
 			return resp, err
 		}
 
-		delay := t.delay(attempt, resp.Header.Get("Retry-After"))
+		delay, ok := t.delay(attempt, resp.Header.Get("Retry-After"))
+		if !ok {
+			// The API asked to wait longer than a retry would: fail fast with its own error rather than
+			// spend the remaining attempts while still throttled
+			return resp, nil
+		}
 		// Drain the body so the connection can be reused
 		_, _ = io.Copy(io.Discard, resp.Body)
 		_ = resp.Body.Close()
@@ -61,13 +66,16 @@ func (t *rateLimitRetryTransport) RoundTrip(req *http.Request) (*http.Response, 
 }
 
 // delay returns how long to wait before the next attempt: the Retry-After the
-// API asked for, in seconds, else an exponential backoff, both capped. The
-// backoff is jittered over its upper half so that the many connections hitting
-// the same limit at the same time do not all come back together.
-func (t *rateLimitRetryTransport) delay(attempt int, retryAfter string) time.Duration {
+// API asked for, in seconds, else an exponential backoff, capped. The backoff
+// is jittered over its upper half so that the many connections hitting the
+// same limit at the same time do not all come back together. It returns false
+// when the API asked to wait longer than maxDelay, as retrying earlier would
+// only be throttled again.
+func (t *rateLimitRetryTransport) delay(attempt int, retryAfter string) (time.Duration, bool) {
 	if seconds, err := strconv.Atoi(retryAfter); err == nil && seconds >= 0 {
-		return min(time.Duration(seconds)*time.Second, t.maxDelay)
+		d := time.Duration(seconds) * time.Second
+		return d, d <= t.maxDelay
 	}
 	d := min(t.baseDelay<<attempt, t.maxDelay)
-	return d/2 + rand.N(d/2+1)
+	return d/2 + rand.N(d/2+1), true
 }

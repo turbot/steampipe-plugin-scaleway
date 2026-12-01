@@ -42,7 +42,7 @@ func TestRateLimitRetryTransportRetriesUntilSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK || calls.Load() != 4 {
 		t.Fatalf("got status %d after %d calls, want 200 after 4", resp.StatusCode, calls.Load())
@@ -58,7 +58,7 @@ func TestRateLimitRetryTransportGivesUpAfterMaxRetries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	// The last 429 reaches the caller, which reports it as before
 	want := int32(transport.maxRetries + 1)
@@ -75,10 +75,30 @@ func TestRateLimitRetryTransportDoesNotReplayWrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusTooManyRequests || calls.Load() != 1 {
 		t.Fatalf("got status %d after %d calls, want 429 after 1", resp.StatusCode, calls.Load())
+	}
+}
+
+func TestRateLimitRetryTransportFailsFastOnALongRetryAfter(t *testing.T) {
+	server, calls := serveTooManyRequests(t, 100, "3600")
+	client := &http.Client{Transport: fastTransport()}
+
+	start := time.Now()
+	resp, err := client.Get(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	// Waiting a fraction of the hour asked for would only be throttled again
+	if resp.StatusCode != http.StatusTooManyRequests || calls.Load() != 1 {
+		t.Fatalf("got status %d after %d calls, want 429 after 1", resp.StatusCode, calls.Load())
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("waited %s, want the 429 returned at once", elapsed)
 	}
 }
 
@@ -93,7 +113,7 @@ func TestRateLimitRetryTransportStopsWhenTheContextEnds(t *testing.T) {
 
 	start := time.Now()
 	if resp, err := client.Do(req); err == nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatal("want an error once the context is done")
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
@@ -104,15 +124,15 @@ func TestRateLimitRetryTransportStopsWhenTheContextEnds(t *testing.T) {
 func TestRateLimitRetryTransportDelay(t *testing.T) {
 	transport := newRateLimitRetryTransport(http.DefaultTransport)
 
-	if got := transport.delay(0, "3"); got != 3*time.Second {
-		t.Errorf("Retry-After 3: got %s, want 3s", got)
+	if got, ok := transport.delay(0, "3"); got != 3*time.Second || !ok {
+		t.Errorf("Retry-After 3: got %s, %t, want 3s, true", got, ok)
 	}
-	if got := transport.delay(0, "3600"); got != transport.maxDelay {
-		t.Errorf("Retry-After 3600: got %s, want the %s cap", got, transport.maxDelay)
+	if _, ok := transport.delay(0, "3600"); ok {
+		t.Errorf("Retry-After 3600: got true, want false past the %s cap", transport.maxDelay)
 	}
 	for attempt, upper := range []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 10 * time.Second, 10 * time.Second} {
-		if got := transport.delay(attempt, ""); got < upper/2 || got > upper {
-			t.Errorf("attempt %d: got %s, want between %s and %s", attempt, got, upper/2, upper)
+		if got, ok := transport.delay(attempt, ""); got < upper/2 || got > upper || !ok {
+			t.Errorf("attempt %d: got %s, %t, want between %s and %s, true", attempt, got, ok, upper/2, upper)
 		}
 	}
 }
