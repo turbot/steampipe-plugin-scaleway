@@ -64,7 +64,7 @@ func tableScalewayVPCPublicGateway(_ context.Context) *plugin.Table {
 			},
 			{
 				Name:        "bandwidth",
-				Description: "The bandwidth available to the Public Gateway, in bits per second.",
+				Description: "The bandwidth available to the Public Gateway, in Mbps.",
 				Type:        proto.ColumnType_INT,
 			},
 			{
@@ -193,9 +193,11 @@ func listVPCPublicGateways(ctx context.Context, d *plugin.QueryData, _ *plugin.H
 		return nil, nil
 	}
 
+	// Legacy gateways, not yet migrated to IPAM, are only listed on request
 	req := &vpcgw.ListGatewaysRequest{
-		Zone: parseZoneData,
-		Page: scw.Int32Ptr(1),
+		Zone:          parseZoneData,
+		Page:          scw.Int32Ptr(1),
+		IncludeLegacy: scw.BoolPtr(true),
 	}
 	// Additional filters
 	if quals["name"] != nil {
@@ -220,7 +222,7 @@ func listVPCPublicGateways(ctx context.Context, d *plugin.QueryData, _ *plugin.H
 	var count int
 
 	for {
-		resp, err := vpcgwApi.ListGateways(req)
+		resp, err := vpcgwApi.ListGateways(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_vpc_public_gateway.listVPCPublicGateways", "query_error", err)
 			return nil, err
@@ -288,7 +290,7 @@ func getVPCPublicGateway(ctx context.Context, d *plugin.QueryData, _ *plugin.Hyd
 	data, err := vpcgwApi.GetGateway(&vpcgw.GetGatewayRequest{
 		GatewayID: id,
 		Zone:      parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_vpc_public_gateway.getVPCPublicGateway", "query_error", err)
 		if is404Error(err) {
