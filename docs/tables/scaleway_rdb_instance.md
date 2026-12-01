@@ -126,6 +126,7 @@ from
 where
   json_extract(backup_schedule, '$.disabled') = 'true';
 ```
+
 ### List instances not encrypted at rest
 Identify instances whose volume is not encrypted at rest, to check compliance with data protection requirements.
 

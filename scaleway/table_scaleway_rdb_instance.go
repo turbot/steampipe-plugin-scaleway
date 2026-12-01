@@ -94,6 +94,7 @@ func tableScalewayRDBInstance(_ context.Context) *plugin.Table {
 				Name:        "encryption",
 				Description: "Describes the encryption at rest of the instance's volume.",
 				Type:        proto.ColumnType_JSON,
+				Transform:   transform.FromField("Encryption"),
 			},
 			{
 				Name:        "endpoint",
@@ -317,7 +318,7 @@ func listRDBInstanceACLRules(ctx context.Context, d *plugin.QueryData, h *plugin
 
 	rules := []*rdb.ACLRule{}
 	for {
-		resp, err := rdbApi.ListInstanceACLRules(req)
+		resp, err := rdbApi.ListInstanceACLRules(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_rdb_instance.listRDBInstanceACLRules", "query_error", err)
 			if is404Error(err) {
