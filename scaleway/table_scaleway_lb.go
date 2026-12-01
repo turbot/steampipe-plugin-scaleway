@@ -82,21 +82,25 @@ func tableScalewayLB(_ context.Context) *plugin.Table {
 				Name:        "frontend_count",
 				Description: "The number of frontends of the Load Balancer.",
 				Type:        proto.ColumnType_INT,
+				Transform:   transform.FromField("FrontendCount"),
 			},
 			{
 				Name:        "backend_count",
 				Description: "The number of backends of the Load Balancer.",
 				Type:        proto.ColumnType_INT,
+				Transform:   transform.FromField("BackendCount"),
 			},
 			{
 				Name:        "private_network_count",
 				Description: "The number of Private Networks attached to the Load Balancer.",
 				Type:        proto.ColumnType_INT,
+				Transform:   transform.FromField("PrivateNetworkCount"),
 			},
 			{
 				Name:        "route_count",
 				Description: "The number of routes configured on the Load Balancer.",
 				Type:        proto.ColumnType_INT,
+				Transform:   transform.FromField("RouteCount"),
 			},
 			{
 				Name:        "ssl_compatibility_level",
@@ -214,7 +218,7 @@ func listLBs(ctx context.Context, d *plugin.QueryData, _ *plugin.HydrateData) (i
 	var count int
 
 	for {
-		resp, err := lbApi.ListLBs(req)
+		resp, err := lbApi.ListLBs(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_lb.listLBs", "query_error", err)
 			return nil, err
@@ -282,7 +286,7 @@ func getLB(ctx context.Context, d *plugin.QueryData, _ *plugin.HydrateData) (int
 	data, err := lbApi.GetLB(&lb.ZonedAPIGetLBRequest{
 		LBID: id,
 		Zone: parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_lb.getLB", "query_error", err)
 		if is404Error(err) {
