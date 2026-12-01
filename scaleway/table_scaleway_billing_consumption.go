@@ -135,7 +135,7 @@ func listBillingConsumption(ctx context.Context, d *plugin.QueryData, _ *plugin.
 	var count int
 
 	for {
-		resp, err := billingApi.ListConsumptions(req)
+		resp, err := billingApi.ListConsumptions(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_billing_consumption.listBillingConsumption", "query_error", err)
 			return nil, err

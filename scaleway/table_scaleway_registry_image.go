@@ -167,7 +167,7 @@ func listRegistryImages(ctx context.Context, d *plugin.QueryData, h *plugin.Hydr
 	var count int
 
 	for {
-		resp, err := registryApi.ListImages(req)
+		resp, err := registryApi.ListImages(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_registry_image.listRegistryImages", "query_error", err)
 			return nil, err
@@ -226,7 +226,7 @@ func getRegistryImage(ctx context.Context, d *plugin.QueryData, h *plugin.Hydrat
 	data, err := registryApi.GetImage(&registry.GetImageRequest{
 		ImageID: id,
 		Region:  parseRegionData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_registry_image.getRegistryImage", "query_error", err)
 		if is404Error(err) {

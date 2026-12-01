@@ -174,7 +174,7 @@ func listVPCs(ctx context.Context, d *plugin.QueryData, _ *plugin.HydrateData) (
 	var count int
 
 	for {
-		resp, err := vpcApi.ListVPCs(req)
+		resp, err := vpcApi.ListVPCs(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_vpc.listVPCs", "query_error", err)
 			return nil, err
@@ -239,7 +239,7 @@ func getVPC(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateData) (in
 	data, err := vpcApi.GetVPC(&vpc.GetVPCRequest{
 		VpcID:  id,
 		Region: parseRegionData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_vpc.getVPC", "query_error", err)
 		if is404Error(err) {

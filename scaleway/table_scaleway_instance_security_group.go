@@ -179,7 +179,7 @@ func listInstanceSecurityGroups(ctx context.Context, d *plugin.QueryData, _ *plu
 	var count int
 
 	for {
-		resp, err := instanceApi.ListSecurityGroups(req)
+		resp, err := instanceApi.ListSecurityGroups(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_instance_security_group.listInstanceSecurityGroups", "query_error", err)
 			return nil, err
@@ -242,7 +242,7 @@ func getInstanceSecurityGroup(ctx context.Context, d *plugin.QueryData, h *plugi
 	data, err := instanceApi.GetSecurityGroup(&instance.GetSecurityGroupRequest{
 		SecurityGroupID: id,
 		Zone:            parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_instance_security_group.getInstanceSecurityGroup", "query_error", err)
 		if is404Error(err) {

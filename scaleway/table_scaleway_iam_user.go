@@ -127,7 +127,7 @@ func listIamUsers(ctx context.Context, d *plugin.QueryData, _ *plugin.HydrateDat
 	var count int
 
 	for {
-		resp, err := iamApi.ListUsers(req)
+		resp, err := iamApi.ListUsers(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_iam_user.listIamUsers", "query_error", err)
 			return nil, err
@@ -177,7 +177,7 @@ func getIamUser(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateData)
 
 	data, err := iamApi.GetUser(&iam.GetUserRequest{
 		UserID: userId,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_iam_user.getIamUser", "query_error", err)
 		if is404Error(err) {

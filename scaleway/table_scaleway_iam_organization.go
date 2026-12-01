@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	iam "github.com/scaleway/scaleway-sdk-go/api/iam/v1alpha1"
+	"github.com/scaleway/scaleway-sdk-go/scw"
 
 	"github.com/turbot/steampipe-plugin-sdk/v6/grpc/proto"
 	"github.com/turbot/steampipe-plugin-sdk/v6/plugin"
@@ -112,7 +113,7 @@ func listIamOrganizations(ctx context.Context, d *plugin.QueryData, _ *plugin.Hy
 
 	organization, err := iamApi.GetOrganization(&iam.GetOrganizationRequest{
 		OrganizationID: *organizationId,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_iam_organization.listIamOrganizations", "query_error", err)
 		if is404Error(err) {
@@ -154,7 +155,7 @@ func getIamOrganization(ctx context.Context, d *plugin.QueryData, h *plugin.Hydr
 
 	data, err := iamApi.GetOrganization(&iam.GetOrganizationRequest{
 		OrganizationID: organizationId,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_iam_organization.getIamOrganization", "query_error", err)
 		if is404Error(err) {

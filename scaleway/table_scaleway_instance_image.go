@@ -193,7 +193,7 @@ func listInstanceImages(ctx context.Context, d *plugin.QueryData, _ *plugin.Hydr
 	var count int
 
 	for {
-		resp, err := instanceApi.ListImages(req)
+		resp, err := instanceApi.ListImages(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_instance_image.listInstanceImages", "query_error", err)
 			return nil, err
@@ -256,7 +256,7 @@ func getInstanceImage(ctx context.Context, d *plugin.QueryData, h *plugin.Hydrat
 	data, err := instanceApi.GetImage(&instance.GetImageRequest{
 		ImageID: id,
 		Zone:    parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_instance_image.getInstanceImage", "query_error", err)
 		if is404Error(err) {

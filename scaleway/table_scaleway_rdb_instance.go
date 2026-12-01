@@ -190,7 +190,7 @@ func listRDBInstances(ctx context.Context, d *plugin.QueryData, _ *plugin.Hydrat
 	var count int
 
 	for {
-		resp, err := rdbApi.ListInstances(req)
+		resp, err := rdbApi.ListInstances(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_rdb_instance.listRDBInstances", "query_error", err)
 			return nil, err
@@ -254,7 +254,7 @@ func getRDBInstance(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateD
 	data, err := rdbApi.GetInstance(&rdb.GetInstanceRequest{
 		InstanceID: id,
 		Region:     parseRegionData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_rdb_instance.getRDBInstance", "query_error", err)
 		if is404Error(err) {

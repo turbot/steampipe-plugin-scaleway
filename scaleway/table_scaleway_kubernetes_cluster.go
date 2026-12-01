@@ -232,7 +232,7 @@ func listKubernetesClusters(ctx context.Context, d *plugin.QueryData, _ *plugin.
 	var count int
 
 	for {
-		resp, err := kubernetesApi.ListClusters(req)
+		resp, err := kubernetesApi.ListClusters(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_kubernetes_cluster.listKubernetesClusters", "query_error", err)
 			return nil, err
@@ -294,7 +294,7 @@ func getKubernetesCluster(ctx context.Context, d *plugin.QueryData, h *plugin.Hy
 	data, err := kubernetesApi.GetCluster(&k8s.GetClusterRequest{
 		ClusterID: id,
 		Region:    parseRegionData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_kubernetes_cluster.getKubernetesCluster", "query_error", err)
 		if is404Error(err) {

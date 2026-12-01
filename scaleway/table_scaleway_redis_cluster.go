@@ -210,7 +210,7 @@ func listRedisClusters(ctx context.Context, d *plugin.QueryData, _ *plugin.Hydra
 	var count int
 
 	for {
-		resp, err := redisApi.ListClusters(req)
+		resp, err := redisApi.ListClusters(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_redis_cluster.listRedisClusters", "query_error", err)
 			return nil, err
@@ -278,7 +278,7 @@ func getRedisCluster(ctx context.Context, d *plugin.QueryData, _ *plugin.Hydrate
 	data, err := redisApi.GetCluster(&redis.GetClusterRequest{
 		ClusterID: id,
 		Zone:      parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_redis_cluster.getRedisCluster", "query_error", err)
 		if is404Error(err) {

@@ -115,7 +115,7 @@ func listAccountProjects(ctx context.Context, d *plugin.QueryData, _ *plugin.Hyd
 	var count int
 
 	for {
-		resp, err := accountApi.ListProjects(req)
+		resp, err := accountApi.ListProjects(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_project.listProjects", "query_error", err)
 			return nil, err
@@ -164,7 +164,7 @@ func getAccountProject(ctx context.Context, d *plugin.QueryData, h *plugin.Hydra
 
 	data, err := accountApi.GetProject(&account.ProjectAPIGetProjectRequest{
 		ProjectID: projectId,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_account_project.getAccountProject", "query_error", err)
 		if is404Error(err) {

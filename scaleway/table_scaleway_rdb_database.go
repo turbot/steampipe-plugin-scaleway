@@ -181,7 +181,7 @@ func listRDBDatabases(ctx context.Context, d *plugin.QueryData, h *plugin.Hydrat
 	var count int
 
 	for {
-		resp, err := rdbApi.ListDatabases(req)
+		resp, err := rdbApi.ListDatabases(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_rdb_instance.listRDBDatabases", "query_error", err)
 			return nil, err
