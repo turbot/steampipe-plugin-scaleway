@@ -1,3 +1,23 @@
+## v2.2.0 [2026-12-02]
+
+_What's new?_
+
+- New tables added
+  - [scaleway_block_volume](https://hub.steampipe.io/plugins/turbot/scaleway/tables/scaleway_block_volume) ([#188](https://github.com/turbot/steampipe-plugin-scaleway/pull/188)) (Thanks [@pdecat](https://github.com/pdecat) for the contribution!)
+  - [scaleway_lb](https://hub.steampipe.io/plugins/turbot/scaleway/tables/scaleway_lb) ([#186](https://github.com/turbot/steampipe-plugin-scaleway/pull/186)) (Thanks [@pdecat](https://github.com/pdecat) for the contribution!)
+  - [scaleway_redis_cluster](https://hub.steampipe.io/plugins/turbot/scaleway/tables/scaleway_redis_cluster) ([#187](https://github.com/turbot/steampipe-plugin-scaleway/pull/187)) (Thanks [@pdecat](https://github.com/pdecat) for the contribution!)
+  - [scaleway_vpc_public_gateway](https://hub.steampipe.io/plugins/turbot/scaleway/tables/scaleway_vpc_public_gateway) ([#185](https://github.com/turbot/steampipe-plugin-scaleway/pull/185)) (Thanks [@pdecat](https://github.com/pdecat) for the contribution!)
+
+_Enhancements_
+
+- Added `acl_rules`, `backup_same_region`, `encryption`, `endpoints` and `high_availability_mode` columns to `scaleway_rdb_instance` table. The `acl_rules` column makes one additional API call per instance. ([#189](https://github.com/turbot/steampipe-plugin-scaleway/pull/189)) (Thanks [@pdecat](https://github.com/pdecat) for the contribution!)
+- Added retries for API requests rejected with `429 Too Many Requests`. Read requests are retried up to 5 times, waiting for the `Retry-After` the API sends or backing off exponentially up to 10 seconds. Previously, a rate limited request failed the query. ([#190](https://github.com/turbot/steampipe-plugin-scaleway/pull/190)) (Thanks [@pdecat](https://github.com/pdecat) for the contribution!)
+- Updated all tables to pass the query context to the Scaleway SDK, so cancelling a query also cancels its API requests and retries. ([#193](https://github.com/turbot/steampipe-plugin-scaleway/pull/193)) (Thanks [@pdecat](https://github.com/pdecat) for the contribution!)
+
+_Bug fixes_
+
+- Fixed the `is_has_cluster` column in `scaleway_rdb_instance` table to return data instead of `null`. ([#189](https://github.com/turbot/steampipe-plugin-scaleway/pull/189)) (Thanks [@pdecat](https://github.com/pdecat) for the contribution!)
+
 ## v2.1.0 [2026-11-17]
 
 _What's new?_
