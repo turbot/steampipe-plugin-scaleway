@@ -134,7 +134,7 @@ func listAccountSSHKeys(ctx context.Context, d *plugin.QueryData, _ *plugin.Hydr
 	var count int
 
 	for {
-		resp, err := iamApi.ListSSHKeys(req)
+		resp, err := iamApi.ListSSHKeys(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_account_ssh_key.listAccountSSHKeys", "query_error", err)
 			return nil, err
@@ -184,7 +184,7 @@ func getAccountSSHKey(ctx context.Context, d *plugin.QueryData, h *plugin.Hydrat
 
 	data, err := iamApi.GetSSHKey(&iam.GetSSHKeyRequest{
 		SSHKeyID: id,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_account_ssh_key.getAccountSSHKey", "query_error", err)
 		if is404Error(err) {

@@ -135,7 +135,7 @@ func listInstanceIPs(ctx context.Context, d *plugin.QueryData, _ *plugin.Hydrate
 	var count int
 
 	for {
-		resp, err := instanceApi.ListIPs(req)
+		resp, err := instanceApi.ListIPs(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_instance_ip.listInstanceIPs", "query_error", err)
 			return nil, err
@@ -198,7 +198,7 @@ func getInstanceIP(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateDa
 	data, err := instanceApi.GetIP(&instance.GetIPRequest{
 		IP:   id,
 		Zone: parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_instance_ip.getInstanceIP", "query_error", err)
 		if is404Error(err) {

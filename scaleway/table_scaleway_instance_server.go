@@ -263,7 +263,7 @@ func listInstanceServers(ctx context.Context, d *plugin.QueryData, _ *plugin.Hyd
 	var count int
 
 	for {
-		resp, err := instanceApi.ListServers(req)
+		resp, err := instanceApi.ListServers(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_instance_server.listInstanceServers", "query_error", err)
 			return nil, err
@@ -326,7 +326,7 @@ func getInstanceServer(ctx context.Context, d *plugin.QueryData, h *plugin.Hydra
 	data, err := instanceApi.GetServer(&instance.GetServerRequest{
 		ServerID: id,
 		Zone:     parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_instance_server.getInstanceServer", "query_error", err)
 		if is404Error(err) {

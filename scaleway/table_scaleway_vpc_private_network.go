@@ -168,7 +168,7 @@ func listVPCPrivateNetworks(ctx context.Context, d *plugin.QueryData, _ *plugin.
 	var count int
 
 	for {
-		resp, err := vpcApi.ListPrivateNetworks(req)
+		resp, err := vpcApi.ListPrivateNetworks(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_vpc_private_network.listVPCPrivateNetworks", "query_error", err)
 			return nil, err
@@ -233,7 +233,7 @@ func getVPCPrivateNetwork(ctx context.Context, d *plugin.QueryData, h *plugin.Hy
 	data, err := vpcApi.GetPrivateNetwork(&vpc.GetPrivateNetworkRequest{
 		PrivateNetworkID: id,
 		Region:           parseRegionData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_vpc_private_network.getVPCPrivateNetwork", "query_error", err)
 		if is404Error(err) {

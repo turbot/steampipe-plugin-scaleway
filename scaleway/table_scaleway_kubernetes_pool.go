@@ -230,7 +230,7 @@ func listKubernetesPools(ctx context.Context, d *plugin.QueryData, h *plugin.Hyd
 	var count int
 
 	for {
-		resp, err := kubernetesApi.ListPools(req)
+		resp, err := kubernetesApi.ListPools(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_kubernetes_pool.listKubernetesPools", "query_error", err)
 			return nil, err
@@ -292,7 +292,7 @@ func getKubernetesPool(ctx context.Context, d *plugin.QueryData, h *plugin.Hydra
 	data, err := kubernetesApi.GetPool(&k8s.GetPoolRequest{
 		PoolID: id,
 		Region: parseRegionData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_kubernetes_pool.getKubernetesPool", "query_error", err)
 		if is404Error(err) {

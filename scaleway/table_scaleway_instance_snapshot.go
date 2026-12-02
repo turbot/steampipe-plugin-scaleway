@@ -160,7 +160,7 @@ func listInstanceSnapshots(ctx context.Context, d *plugin.QueryData, _ *plugin.H
 	var count int
 
 	for {
-		resp, err := instanceApi.ListSnapshots(req)
+		resp, err := instanceApi.ListSnapshots(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_instance_snapshot.listInstanceSnapshots", "query_error", err)
 			return nil, err
@@ -224,7 +224,7 @@ func getInstanceSnapshot(ctx context.Context, d *plugin.QueryData, h *plugin.Hyd
 	data, err := instanceApi.GetSnapshot(&instance.GetSnapshotRequest{
 		SnapshotID: id,
 		Zone:       parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_instance_snapshot.getInstanceSnapshot", "query_error", err)
 		if is404Error(err) {

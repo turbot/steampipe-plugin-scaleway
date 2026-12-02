@@ -132,7 +132,7 @@ func listIamAPIKeys(ctx context.Context, d *plugin.QueryData, _ *plugin.HydrateD
 	var count int
 
 	for {
-		resp, err := iamApi.ListAPIKeys(req)
+		resp, err := iamApi.ListAPIKeys(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_iam_api_key.listIamAPIKeys", "query_error", err)
 			return nil, err
@@ -182,7 +182,7 @@ func getIamAPIKey(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateDat
 
 	data, err := iamApi.GetAPIKey(&iam.GetAPIKeyRequest{
 		AccessKey: accessKey,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_iam_api_key.getIamAPIKey", "query_error", err)
 		if is404Error(err) {

@@ -200,7 +200,7 @@ func listScalewayInvoices(ctx context.Context, d *plugin.QueryData, _ *plugin.Hy
 
 	for {
 		// Make the API request to list invoices
-		resp, err := billingAPI.ListInvoices(req)
+		resp, err := billingAPI.ListInvoices(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_billing_invoice.listScalewayInvoices", "api_error", err)
 			return nil, err
@@ -250,7 +250,7 @@ func getScalewayInvoice(ctx context.Context, d *plugin.QueryData, _ *plugin.Hydr
 		InvoiceID: d.EqualsQualString("id"),
 	}
 
-	resp, err := billingAPI.GetInvoice(req)
+	resp, err := billingAPI.GetInvoice(req, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_billing_invoice.getScalewayInvoice", "api_error", err)
 		return nil, err

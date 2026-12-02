@@ -177,7 +177,7 @@ func listRegistryNamespaces(ctx context.Context, d *plugin.QueryData, _ *plugin.
 	var count int
 
 	for {
-		resp, err := registryApi.ListNamespaces(req)
+		resp, err := registryApi.ListNamespaces(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_registry_namespace.listRegistryNamespaces", "query_error", err)
 			return nil, err
@@ -240,7 +240,7 @@ func getRegistryNamespace(ctx context.Context, d *plugin.QueryData, h *plugin.Hy
 	data, err := registryApi.GetNamespace(&registry.GetNamespaceRequest{
 		NamespaceID: id,
 		Region:      parseRegionData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_registry_namespace.getRegistryNamespace", "query_error", err)
 		if is404Error(err) {

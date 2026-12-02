@@ -215,7 +215,7 @@ func listBaremetalServers(ctx context.Context, d *plugin.QueryData, _ *plugin.Hy
 	var count int
 
 	for {
-		resp, err := baremetalApi.ListServers(req)
+		resp, err := baremetalApi.ListServers(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_baremetal_server.listBaremetalServers", "query_error", err)
 			return nil, err
@@ -278,7 +278,7 @@ func getBaremetalServer(ctx context.Context, d *plugin.QueryData, h *plugin.Hydr
 	data, err := baremetalApi.GetServer(&baremetal.GetServerRequest{
 		ServerID: id,
 		Zone:     parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_baremetal_server.getBaremetalServer", "query_error", err)
 		if is404Error(err) {

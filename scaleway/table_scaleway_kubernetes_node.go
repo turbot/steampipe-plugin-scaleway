@@ -201,7 +201,7 @@ func listKubernetesNodes(ctx context.Context, d *plugin.QueryData, h *plugin.Hyd
 	var count int
 
 	for {
-		resp, err := kubernetesApi.ListNodes(req)
+		resp, err := kubernetesApi.ListNodes(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_kubernetes_node.listKubernetesNodes", "query_error", err)
 			return nil, err
@@ -263,7 +263,7 @@ func getKubernetesNode(ctx context.Context, d *plugin.QueryData, h *plugin.Hydra
 	data, err := kubernetesApi.GetNode(&k8s.GetNodeRequest{
 		NodeID: id,
 		Region: parseRegionData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_kubernetes_node.getKubernetesNode", "query_error", err)
 		if is404Error(err) {

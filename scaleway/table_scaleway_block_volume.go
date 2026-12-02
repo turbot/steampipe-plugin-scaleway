@@ -209,7 +209,7 @@ func listBlockVolumes(ctx context.Context, d *plugin.QueryData, _ *plugin.Hydrat
 	var count int
 
 	for {
-		resp, err := blockApi.ListVolumes(req)
+		resp, err := blockApi.ListVolumes(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_block_volume.listBlockVolumes", "query_error", err)
 			return nil, err
@@ -277,7 +277,7 @@ func getBlockVolume(ctx context.Context, d *plugin.QueryData, _ *plugin.HydrateD
 	data, err := blockApi.GetVolume(&block.GetVolumeRequest{
 		VolumeID: id,
 		Zone:     parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_block_volume.getBlockVolume", "query_error", err)
 		if is404Error(err) {

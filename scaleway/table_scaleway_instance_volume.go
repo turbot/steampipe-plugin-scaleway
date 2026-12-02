@@ -166,7 +166,7 @@ func listInstanceVolumes(ctx context.Context, d *plugin.QueryData, _ *plugin.Hyd
 	var count int
 
 	for {
-		resp, err := instanceApi.ListVolumes(req)
+		resp, err := instanceApi.ListVolumes(req, scw.WithContext(ctx))
 		if err != nil {
 			plugin.Logger(ctx).Error("scaleway_instance_volume.listInstanceVolumes", "query_error", err)
 			return nil, err
@@ -230,7 +230,7 @@ func getInstanceVolume(ctx context.Context, d *plugin.QueryData, h *plugin.Hydra
 	data, err := instanceApi.GetVolume(&instance.GetVolumeRequest{
 		VolumeID: id,
 		Zone:     parseZoneData,
-	})
+	}, scw.WithContext(ctx))
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_instance_volume.getInstanceVolume", "query_error", err)
 		if is404Error(err) {
