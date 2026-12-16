@@ -2,10 +2,14 @@ package scaleway
 
 import (
 	"context"
+	"fmt"
+	"net/http"
 
 	"github.com/scaleway/scaleway-sdk-go/api/ipam/v1"
+	vpc "github.com/scaleway/scaleway-sdk-go/api/vpc/v2"
 	"github.com/scaleway/scaleway-sdk-go/scw"
 	"github.com/turbot/steampipe-plugin-sdk/v6/grpc/proto"
+	"github.com/turbot/steampipe-plugin-sdk/v6/memoize"
 	"github.com/turbot/steampipe-plugin-sdk/v6/plugin"
 	"github.com/turbot/steampipe-plugin-sdk/v6/plugin/transform"
 )
@@ -30,6 +34,10 @@ func tableScalewayIPAMIP(_ context.Context) *plugin.Table {
 				},
 				{
 					Name:    "private_network_id",
+					Require: plugin.Optional,
+				},
+				{
+					Name:    "subnet_id",
 					Require: plugin.Optional,
 				},
 				{
@@ -83,7 +91,8 @@ func tableScalewayIPAMIP(_ context.Context) *plugin.Table {
 				Name:        "private_network_id",
 				Description: "The ID of the Private Network the IP was reserved in, if it was reserved in one.",
 				Type:        proto.ColumnType_STRING,
-				Transform:   transform.FromField("Source.PrivateNetworkID"),
+				Hydrate:     getIPAMIPPrivateNetworkID,
+				Transform:   transform.FromValue(),
 			},
 			{
 				Name:        "subnet_id",
@@ -201,7 +210,12 @@ func listIPAMIPs(ctx context.Context, d *plugin.QueryData, _ *plugin.HydrateData
 	if quals["project"] != nil {
 		req.ProjectID = scw.StringPtr(quals["project"].GetStringValue())
 	}
-	if quals["private_network_id"] != nil {
+	// private_network_id and subnet_id are alternatives of the same source filter,
+	// which takes only one of them. The subnet is the narrower, and Postgres still
+	// checks private_network_id on the rows returned.
+	if quals["subnet_id"] != nil {
+		req.SubnetID = scw.StringPtr(quals["subnet_id"].GetStringValue())
+	} else if quals["private_network_id"] != nil {
 		req.PrivateNetworkID = scw.StringPtr(quals["private_network_id"].GetStringValue())
 	}
 	if quals["resource_id"] != nil {
@@ -303,6 +317,91 @@ func getIPAMIP(ctx context.Context, d *plugin.QueryData, _ *plugin.HydrateData) 
 	}
 
 	return data, nil
+}
+
+// getIPAMIPPrivateNetworkID returns the Private Network an IP was reserved in.
+// For a private IP, IPAM returns only the subnet in `source`, even when the
+// list is filtered by private_network_id, so the Private Network comes from the
+// subnets of the IP's region, listed once per region and connection.
+func getIPAMIPPrivateNetworkID(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateData) (interface{}, error) {
+	ip := h.Item.(*ipam.IP)
+	if ip.Source == nil {
+		return nil, nil
+	}
+	if ip.Source.PrivateNetworkID != nil {
+		return *ip.Source.PrivateNetworkID, nil
+	}
+	if ip.Source.SubnetID == nil {
+		return nil, nil
+	}
+
+	privateNetworks, err := getRegionSubnetPrivateNetworksMemoized(ctx, d, h)
+	if err != nil {
+		return nil, err
+	}
+	if privateNetworkID, ok := privateNetworks.(map[string]string)[*ip.Source.SubnetID]; ok {
+		return privateNetworkID, nil
+	}
+	return nil, nil
+}
+
+var getRegionSubnetPrivateNetworksMemoized = plugin.HydrateFunc(getRegionSubnetPrivateNetworksUncached).Memoize(memoize.WithCacheKeyFunction(getRegionSubnetPrivateNetworksCacheKey))
+
+// getRegionSubnetPrivateNetworksCacheKey keys the memoized subnet list by region.
+func getRegionSubnetPrivateNetworksCacheKey(_ context.Context, _ *plugin.QueryData, h *plugin.HydrateData) (interface{}, error) {
+	return fmt.Sprintf("getRegionSubnetPrivateNetworks-%s", h.Item.(*ipam.IP).Region), nil
+}
+
+// getRegionSubnetPrivateNetworksUncached maps each subnet of the IP's region to
+// its Private Network, using the VPC API. Credentials refused the VPC API get an
+// empty map, so private_network_id is null instead of failing the query.
+func getRegionSubnetPrivateNetworksUncached(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateData) (interface{}, error) {
+	region := h.Item.(*ipam.IP).Region
+
+	// Create client
+	client, err := getSessionConfig(ctx, d)
+	if err != nil {
+		plugin.Logger(ctx).Error("scaleway_ipam_ip.getRegionSubnetPrivateNetworksUncached", "connection_error", err)
+		return nil, err
+	}
+
+	// Create SDK objects for Scaleway VPC product
+	vpcApi := vpc.NewAPI(client)
+
+	req := &vpc.ListSubnetsRequest{
+		Region:   region,
+		Page:     scw.Int32Ptr(1),
+		PageSize: scw.Uint32Ptr(100),
+	}
+
+	privateNetworks := map[string]string{}
+	var count uint32
+
+	for {
+		resp, err := vpcApi.ListSubnets(req, scw.WithContext(ctx))
+		if err != nil {
+			if isHTTPCodeError(err, http.StatusForbidden) {
+				plugin.Logger(ctx).Warn("scaleway_ipam_ip.getRegionSubnetPrivateNetworksUncached", "region", region, "access_denied", err)
+				return map[string]string{}, nil
+			}
+			plugin.Logger(ctx).Error("scaleway_ipam_ip.getRegionSubnetPrivateNetworksUncached", "query_error", err)
+			return nil, err
+		}
+
+		for _, subnet := range resp.Subnets {
+			privateNetworks[subnet.ID] = subnet.PrivateNetworkID
+			count++
+		}
+
+		// Stop when the last page has been read, or when the API returns an empty
+		// page, which would otherwise loop forever if resources went away mid-listing
+		if len(resp.Subnets) == 0 || count >= resp.TotalCount {
+			break
+		}
+		req.Page = scw.Int32Ptr(*req.Page + 1)
+	}
+
+	return privateNetworks, nil
 }
 
 //// TRANSFORM FUNCTIONS

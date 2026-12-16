@@ -67,7 +67,7 @@ where
 select
   s.name as server_name,
   json_extract(nic.value, '$.private_network_id') as private_network_id,
-  i.address as private_ip
+  substr(i.address, 1, instr(i.address, '/') - 1) as private_ip
 from
   scaleway_instance_server as s,
   json_each(s.private_nics) as nic
