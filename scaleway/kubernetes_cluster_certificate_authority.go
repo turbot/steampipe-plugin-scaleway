@@ -19,6 +19,14 @@ import (
 func getKubernetesClusterCertificateAuthority(ctx context.Context, d *plugin.QueryData, h *plugin.HydrateData) (interface{}, error) {
 	cluster := h.Item.(*k8s.Cluster)
 
+	// A cluster being created or deleted may have no control plane to serve a kubeconfig, and
+	// Scaleway's own clients only read it once the cluster has left those states, so the column
+	// stays null for it rather than risking an error that would fail the whole query.
+	switch cluster.Status {
+	case k8s.ClusterStatusCreating, k8s.ClusterStatusDeleting, k8s.ClusterStatusDeleted:
+		return nil, nil
+	}
+
 	client, err := getSessionConfig(ctx, d)
 	if err != nil {
 		plugin.Logger(ctx).Error("scaleway_kubernetes_cluster.getKubernetesClusterCertificateAuthority", "connection_error", err)
@@ -66,10 +74,14 @@ func certificateAuthorityFromKubeconfig(kubeconfig *k8s.Kubeconfig) (string, err
 	return data, nil
 }
 
-// shouldIgnoreKubeconfigError reports whether reading the kubeconfig was refused (403) or found
-// nothing (404): credentials limited to read-only permission sets may not read it, which must only
+// shouldIgnoreKubeconfigError reports whether reading the kubeconfig was refused (403), found
+// nothing (404), or hit a cluster in a transient state or locked: credentials limited to read-only
+// permission sets may not read it, and a cluster changing state may not serve it, which must only
 // leave the certificate_authority column null instead of failing the whole query.
 func shouldIgnoreKubeconfigError(_ context.Context, _ *plugin.QueryData, _ *plugin.HydrateData, err error) bool {
 	permissionsDeniedError := &scw.PermissionsDeniedError{}
-	return errors.As(err, &permissionsDeniedError) || isHTTPCodeError(err, http.StatusForbidden) || is404Error(err)
+	transientStateError := &scw.TransientStateError{}
+	resourceLockedError := &scw.ResourceLockedError{}
+	return errors.As(err, &permissionsDeniedError) || isHTTPCodeError(err, http.StatusForbidden) || is404Error(err) ||
+		errors.As(err, &transientStateError) || errors.As(err, &resourceLockedError)
 }

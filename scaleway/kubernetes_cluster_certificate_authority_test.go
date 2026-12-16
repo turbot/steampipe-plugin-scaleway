@@ -11,6 +11,7 @@ import (
 	"github.com/scaleway/scaleway-sdk-go/api/k8s/v1"
 	sdkerrors "github.com/scaleway/scaleway-sdk-go/errors"
 	"github.com/scaleway/scaleway-sdk-go/scw"
+	"github.com/turbot/steampipe-plugin-sdk/v6/plugin"
 )
 
 // testCertificateAuthority is a throwaway self-signed certificate (CN=test-ca) whose key was discarded.
@@ -81,6 +82,8 @@ func TestShouldIgnoreKubeconfigError(t *testing.T) {
 		"forbidden":          {wrap(&scw.ResponseError{StatusCode: http.StatusForbidden}), true},
 		"not found":          {wrap(&scw.ResourceNotFoundError{}), true},
 		"http not found":     {wrap(&scw.ResponseError{StatusCode: http.StatusNotFound}), true},
+		"transient state":    {wrap(&scw.TransientStateError{}), true},
+		"locked":             {wrap(&scw.ResourceLockedError{}), true},
 		"unauthenticated":    {wrap(&scw.ResponseError{StatusCode: http.StatusUnauthorized}), false},
 		"server error":       {wrap(&scw.ResponseError{StatusCode: http.StatusInternalServerError}), false},
 		"other":              {wrap(fmt.Errorf("boom")), false},
@@ -88,6 +91,18 @@ func TestShouldIgnoreKubeconfigError(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if got := shouldIgnoreKubeconfigError(context.Background(), nil, nil, tc.err); got != tc.want {
 				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestKubernetesClusterCertificateAuthoritySkipsClustersBeingCreatedOrDeleted(t *testing.T) {
+	// No kubeconfig call is made for these states: a nil QueryData would panic if one were attempted
+	for _, status := range []k8s.ClusterStatus{k8s.ClusterStatusCreating, k8s.ClusterStatusDeleting, k8s.ClusterStatusDeleted} {
+		t.Run(status.String(), func(t *testing.T) {
+			got, err := getKubernetesClusterCertificateAuthority(context.Background(), nil, &plugin.HydrateData{Item: &k8s.Cluster{Status: status}})
+			if err != nil || got != nil {
+				t.Fatalf("got (%v, %v), want (nil, nil)", got, err)
 			}
 		})
 	}

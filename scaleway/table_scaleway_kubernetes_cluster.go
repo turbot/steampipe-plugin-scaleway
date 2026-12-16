@@ -85,7 +85,7 @@ func tableScalewayKubernetesCluster(_ context.Context) *plugin.Table {
 			},
 			{
 				Name:        "certificate_authority",
-				Description: "Base64-encoded PEM certificate of the cluster certificate authority, as the certificate-authority-data of a kubeconfig. Read from the kubeconfig, fetched with its admin token redacted: null when the credentials may not read it.",
+				Description: "Base64-encoded PEM certificate of the cluster certificate authority, as the certificate-authority-data of a kubeconfig. Read from the kubeconfig, fetched with its admin token redacted: null when the credentials may not read it, or while the cluster is being created or deleted.",
 				Type:        proto.ColumnType_STRING,
 				Hydrate:     getKubernetesClusterCertificateAuthority,
 				Transform:   transform.FromValue(),
