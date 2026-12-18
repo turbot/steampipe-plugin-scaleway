@@ -27,6 +27,7 @@ func Plugin(ctx context.Context) *plugin.Plugin {
 			"scaleway_block_volume":            tableScalewayBlockVolume(ctx),
 			"scaleway_iam_api_key":             tableScalewayIamAPIKey(ctx),
 			"scaleway_iam_organization":        tableScalewayIamOrganization(ctx),
+			"scaleway_iam_policy":              tableScalewayIamPolicy(ctx),
 			"scaleway_iam_user":                tableScalewayIamUser(ctx),
 			"scaleway_instance_image":          tableScalewayInstanceImage(ctx),
 			"scaleway_instance_ip":             tableScalewayInstanceIP(ctx),
